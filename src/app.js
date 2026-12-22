@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const env = require('./config/env');
 const { checkDatabaseConnection } = require('./config/db');
+const apiRoutes = require('./routes');
 
 const app = express();
 
@@ -43,6 +44,8 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
+app.use('/api', apiRoutes);
+
 // 404 handler for unknown endpoints
 app.use((req, res) => {
   res.status(404).json({
@@ -53,13 +56,38 @@ app.use((req, res) => {
 
 // Centralized error handler (REQ-13)
 app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Terjadi kesalahan pada server';
+  let errors = err.errors || null;
+
+  // Handle malformed JSON request body
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Format JSON pada request tidak valid';
+  }
+
+  // Handle common PostgreSQL errors cleanly
+  if (err.code === '23505') {
+    statusCode = 409;
+    message = 'Data duplikat melanggar batasan unik';
+  } else if (err.code === '23503') {
+    statusCode = 400;
+    message = 'Referensi data terkait tidak valid atau masih digunakan';
+  } else if (err.code === '22P02') {
+    statusCode = 400;
+    message = 'Format parameter atau nilai input tidak valid';
+  }
+
   const response = {
     success: false,
-    message: err.message || 'Terjadi kesalahan pada server',
+    message,
   };
 
-  if (env.nodeEnv === 'development' && err.stack) {
+  if (errors) {
+    response.errors = errors;
+  }
+
+  if (env.nodeEnv === 'development' && statusCode >= 500 && err.stack) {
     response.stack = err.stack;
   }
 
