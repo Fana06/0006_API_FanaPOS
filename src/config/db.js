@@ -1,13 +1,14 @@
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const env = require('./env');
+
+// Parse PostgreSQL NUMERIC/DECIMAL (OID 1700) and INT8/COUNT (OID 20) as JS numbers
+types.setTypeParser(types.builtins.NUMERIC, (val) => (val === null ? null : parseFloat(val)));
+types.setTypeParser(types.builtins.INT8, (val) => (val === null ? null : parseInt(val, 10)));
 
 const poolConfig = env.databaseUrl
   ? {
       connectionString: env.databaseUrl,
-      ssl:
-        env.dbSsl || env.nodeEnv === 'production'
-          ? { rejectUnauthorized: false }
-          : false,
+      ssl: env.dbSsl ? { rejectUnauthorized: false } : false,
     }
   : null;
 
