@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const env = require('../../config/env');
-const { pool } = require('../../config/db');
+const authRepository = require('./auth.repository');
 const {
   ConflictError,
   NotFoundError,
@@ -38,18 +38,18 @@ function signRefreshToken(user) {
   );
 }
 
-async function issueTokenPair(client, user) {
+async function issueTokenPair(persistToken, user) {
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
   const decoded = jwt.decode(refreshToken);
   const expiresAt = new Date(decoded.exp * 1000);
   const tokenHash = hashRefreshToken(refreshToken);
 
-  await client.query(
-    `INSERT INTO refresh_tokens (id_user, token_hash, expires_at, revoked)
-     VALUES ($1, $2, $3, FALSE)`,
-    [user.id_user, tokenHash, expiresAt]
-  );
+  await persistToken({
+    id_user: user.id_user,
+    token_hash: tokenHash,
+    expires_at: expiresAt,
+  });
 
   return {
     access_token: accessToken,
@@ -63,37 +63,30 @@ async function issueTokenPair(client, user) {
  * Registers a new UMKM owner account with unique email validation (REQ-1).
  */
 async function register({ nama_lengkap, nama_usaha, email, password }) {
-  const existing = await pool.query('SELECT id_user FROM users WHERE email = $1', [email]);
-  if (existing.rowCount > 0) {
+  const existing = await authRepository.findIdByEmail(email);
+  if (existing) {
     throw new ConflictError('Email sudah terdaftar. Gunakan email lain.');
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const result = await pool.query(
-    `INSERT INTO users (nama_lengkap, nama_usaha, email, password_hash, role)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id_user, nama_lengkap, nama_usaha, email, role, created_at`,
-    [nama_lengkap, nama_usaha, email, passwordHash, DEFAULT_ROLE]
-  );
-
-  return result.rows[0];
+  return authRepository.createUser({
+    nama_lengkap,
+    nama_usaha,
+    email,
+    password_hash: passwordHash,
+    role: DEFAULT_ROLE,
+  });
 }
 
 /**
  * Authenticates credentials and issues JWT Access + Refresh Token pair (REQ-2).
  */
 async function login({ email, password }) {
-  const result = await pool.query(
-    `SELECT id_user, nama_lengkap, nama_usaha, email, password_hash, role, created_at
-     FROM users WHERE email = $1`,
-    [email]
-  );
-
-  if (result.rowCount === 0) {
+  const userRow = await authRepository.findByEmail(email);
+  if (!userRow) {
     throw new UnauthorizedError('Email atau password salah');
   }
 
-  const userRow = result.rows[0];
   const isPasswordValid = await bcrypt.compare(password, userRow.password_hash);
   if (!isPasswordValid) {
     throw new UnauthorizedError('Email atau password salah');
@@ -108,7 +101,10 @@ async function login({ email, password }) {
     created_at: userRow.created_at,
   };
 
-  const tokens = await issueTokenPair(pool, user);
+  const tokens = await issueTokenPair(
+    (data) => authRepository.insertRefreshToken(data),
+    user
+  );
 
   return {
     user,
@@ -128,33 +124,18 @@ async function refresh(refreshToken) {
   }
 
   const tokenHash = hashRefreshToken(refreshToken);
-  const client = await pool.connect();
 
-  try {
-    await client.query('BEGIN');
-
-    const tokenRes = await client.query(
-      `SELECT rt.id_token, rt.id_user, rt.expires_at, rt.revoked,
-              u.nama_lengkap, u.nama_usaha, u.email, u.role, u.created_at
-       FROM refresh_tokens rt
-       JOIN users u ON u.id_user = rt.id_user
-       WHERE rt.token_hash = $1 AND rt.id_user = $2
-       FOR UPDATE`,
-      [tokenHash, decoded.id_user]
-    );
-
-    if (tokenRes.rowCount === 0) {
+  return authRepository.withTransaction(async (tx) => {
+    const record = await tx.findRefreshTokenForUpdate(tokenHash, decoded.id_user);
+    if (!record) {
       throw new UnauthorizedError('Refresh token tidak ditemukan');
     }
 
-    const record = tokenRes.rows[0];
     if (record.revoked || new Date(record.expires_at) <= new Date()) {
       throw new UnauthorizedError('Refresh token sudah dicabut atau kedaluwarsa');
     }
 
-    await client.query('UPDATE refresh_tokens SET revoked = TRUE WHERE id_token = $1', [
-      record.id_token,
-    ]);
+    await tx.revokeRefreshTokenById(record.id_token);
 
     const user = {
       id_user: record.id_user,
@@ -165,19 +146,13 @@ async function refresh(refreshToken) {
       created_at: record.created_at,
     };
 
-    const tokens = await issueTokenPair(client, user);
-    await client.query('COMMIT');
+    const tokens = await issueTokenPair(tx.insertRefreshToken, user);
 
     return {
       user,
       ...tokens,
     };
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 /**
@@ -185,24 +160,19 @@ async function refresh(refreshToken) {
  */
 async function logout(refreshToken) {
   const tokenHash = hashRefreshToken(refreshToken);
-  await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE token_hash = $1', [tokenHash]);
+  await authRepository.revokeRefreshTokenByHash(tokenHash);
 }
 
 /**
  * Retrieves the currently authenticated user's profile.
  */
 async function getProfile(userId) {
-  const result = await pool.query(
-    `SELECT id_user, nama_lengkap, nama_usaha, email, role, created_at
-     FROM users WHERE id_user = $1`,
-    [userId]
-  );
-
-  if (result.rowCount === 0) {
+  const user = await authRepository.findProfileById(userId);
+  if (!user) {
     throw new NotFoundError('Pengguna tidak ditemukan');
   }
 
-  return result.rows[0];
+  return user;
 }
 
 module.exports = {
