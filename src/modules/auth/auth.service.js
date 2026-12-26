@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const env = require('../../config/env');
 const authRepository = require('./auth.repository');
 const {
+  BadRequestError,
   ConflictError,
   NotFoundError,
   UnauthorizedError,
@@ -70,7 +71,10 @@ async function register({ nama_lengkap, nama_usaha, email, password, role = DEFA
   }
 
   let ownerId = null;
-  if (role === 'Kasir' && owner_email) {
+  if (role === 'Kasir') {
+    if (!owner_email) {
+      throw new BadRequestError('Email Pemilik UMKM (owner_email) wajib diisi untuk akun Kasir');
+    }
     const owner = await authRepository.findOwnerIdByEmail(owner_email);
     if (!owner) {
       throw new NotFoundError('Email Pemilik UMKM untuk akun Kasir tidak ditemukan');

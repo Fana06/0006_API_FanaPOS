@@ -3,9 +3,23 @@ jest.mock('../../src/modules/auth/auth.repository');
 const bcrypt = require('bcryptjs');
 const authRepository = require('../../src/modules/auth/auth.repository');
 const authService = require('../../src/modules/auth/auth.service');
-const { ConflictError, UnauthorizedError } = require('../../src/utils/errors');
+const { BadRequestError, ConflictError, UnauthorizedError } = require('../../src/utils/errors');
 
 describe('Auth Service Unit Tests', () => {
+  it('register throws BadRequestError when Kasir lacks owner_email', async () => {
+    authRepository.findIdByEmail.mockResolvedValue(null);
+
+    await expect(
+      authService.register({
+        nama_lengkap: 'Kasir Orphan',
+        nama_usaha: 'Toko',
+        email: 'kasir@test.id',
+        password: 'password123',
+        role: 'Kasir',
+      })
+    ).rejects.toThrow(BadRequestError);
+  });
+
   it('register throws ConflictError when email already exists', async () => {
     authRepository.findIdByEmail.mockResolvedValue({ id_user: 1 });
 
