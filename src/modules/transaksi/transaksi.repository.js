@@ -9,7 +9,17 @@ async function findAllByUser(
 
   if (search) {
     params.push(`%${search}%`);
-    whereClause += ` AND (t.kode_transaksi ILIKE $${params.length} OR t.metode_bayar ILIKE $${params.length} OR t.status ILIKE $${params.length})`;
+    whereClause += ` AND (
+      t.kode_transaksi ILIKE $${params.length}
+      OR t.metode_bayar ILIKE $${params.length}
+      OR t.status ILIKE $${params.length}
+      OR EXISTS (
+        SELECT 1 FROM detail_transaksi dt_search
+        JOIN produk p_search ON p_search.id_produk = dt_search.id_produk
+        WHERE dt_search.id_transaksi = t.id_transaksi
+          AND p_search.nama_produk ILIKE $${params.length}
+      )
+    )`;
   }
 
   if (status) {

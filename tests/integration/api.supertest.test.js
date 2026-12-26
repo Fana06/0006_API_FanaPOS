@@ -154,6 +154,12 @@ describe('FanaPOS REST API Integration Tests (Jest + Supertest)', () => {
     expect(dashRes.status).toBe(200);
     expect(dashRes.body.data.transaksi_hari_ini).toBe(1);
 
+    const searchByProdRes = await request(app)
+      .get('/api/transaksi?search=Roti')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(searchByProdRes.status).toBe(200);
+    expect(searchByProdRes.body.data.some((t) => t.id_transaksi === transaksiId)).toBe(true);
+
     const kasirProdList = await request(app)
       .get('/api/produk')
       .set('Authorization', `Bearer ${kasirToken}`);
