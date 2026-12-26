@@ -22,6 +22,8 @@ const registerSchema = {
       .string({ required_error: 'Password wajib diisi' })
       .min(6, 'Password minimal 6 karakter')
       .max(100, 'Password maksimal 100 karakter'),
+    role: z.enum(['Pemilik UMKM', 'Kasir']).optional().default('Pemilik UMKM'),
+    owner_email: z.string().trim().toLowerCase().email('Format email pemilik tidak valid').optional(),
   }),
 };
 

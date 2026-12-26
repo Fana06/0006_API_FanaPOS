@@ -22,6 +22,8 @@ function authenticate(req, res, next) {
       id_user: decoded.id_user,
       email: decoded.email,
       role: decoded.role,
+      owner_id: decoded.owner_id || null,
+      tenant_id: decoded.owner_id || decoded.id_user,
     };
     return next();
   } catch (err) {

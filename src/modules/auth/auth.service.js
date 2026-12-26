@@ -21,6 +21,7 @@ function signAccessToken(user) {
       id_user: user.id_user,
       email: user.email,
       role: user.role,
+      owner_id: user.owner_id || null,
     },
     env.jwtAccessSecret,
     { expiresIn: env.jwtAccessExpiresIn }
@@ -62,10 +63,19 @@ async function issueTokenPair(persistToken, user) {
 /**
  * Registers a new UMKM owner account with unique email validation (REQ-1).
  */
-async function register({ nama_lengkap, nama_usaha, email, password }) {
+async function register({ nama_lengkap, nama_usaha, email, password, role = DEFAULT_ROLE, owner_email }) {
   const existing = await authRepository.findIdByEmail(email);
   if (existing) {
     throw new ConflictError('Email sudah terdaftar. Gunakan email lain.');
+  }
+
+  let ownerId = null;
+  if (role === 'Kasir' && owner_email) {
+    const owner = await authRepository.findOwnerIdByEmail(owner_email);
+    if (!owner) {
+      throw new NotFoundError('Email Pemilik UMKM untuk akun Kasir tidak ditemukan');
+    }
+    ownerId = owner.id_user;
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -74,7 +84,8 @@ async function register({ nama_lengkap, nama_usaha, email, password }) {
     nama_usaha,
     email,
     password_hash: passwordHash,
-    role: DEFAULT_ROLE,
+    role,
+    owner_id: ownerId,
   });
 }
 
@@ -98,6 +109,7 @@ async function login({ email, password }) {
     nama_usaha: userRow.nama_usaha,
     email: userRow.email,
     role: userRow.role,
+    owner_id: userRow.owner_id || null,
     created_at: userRow.created_at,
   };
 
@@ -143,6 +155,7 @@ async function refresh(refreshToken) {
       nama_usaha: record.nama_usaha,
       email: record.email,
       role: record.role,
+      owner_id: record.owner_id || null,
       created_at: record.created_at,
     };
 
