@@ -11,12 +11,12 @@ const transaksiController = require('./transaksi.controller');
 
 const router = express.Router();
 
-router.use(authenticate, authorizeRoles('Pemilik UMKM'));
+router.use(authenticate);
 
-router.get('/', validate(listTransaksiSchema), transaksiController.list);
-router.get('/:id', validate(idParamSchema), transaksiController.getById);
-router.post('/', validate(createTransaksiSchema), transaksiController.create);
-router.put('/:id', validate(updateTransaksiSchema), transaksiController.update);
-router.delete('/:id', validate(idParamSchema), transaksiController.remove);
+router.get('/', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(listTransaksiSchema), transaksiController.list);
+router.get('/:id', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(idParamSchema), transaksiController.getById);
+router.post('/', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(createTransaksiSchema), transaksiController.create);
+router.put('/:id', authorizeRoles('Pemilik UMKM'), validate(updateTransaksiSchema), transaksiController.update);
+router.delete('/:id', authorizeRoles('Pemilik UMKM'), validate(idParamSchema), transaksiController.remove);
 
 module.exports = router;

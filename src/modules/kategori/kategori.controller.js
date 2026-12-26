@@ -4,7 +4,7 @@ const kategoriService = require('./kategori.service');
 
 const list = asyncHandler(async (req, res) => {
   const { search } = req.validatedQuery || {};
-  const data = await kategoriService.list(req.user.id_user, search);
+  const data = await kategoriService.list(req.user.tenant_id || req.user.id_user, search);
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Daftar kategori berhasil diambil',
@@ -14,7 +14,7 @@ const list = asyncHandler(async (req, res) => {
 
 const getById = asyncHandler(async (req, res) => {
   const { id } = req.validatedParams;
-  const data = await kategoriService.getById(req.user.id_user, id);
+  const data = await kategoriService.getById(req.user.tenant_id || req.user.id_user, id);
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Detail kategori berhasil diambil',

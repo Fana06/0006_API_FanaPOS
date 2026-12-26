@@ -3,7 +3,10 @@ const { sendSuccess } = require('../../utils/response');
 const produkService = require('./produk.service');
 
 const list = asyncHandler(async (req, res) => {
-  const data = await produkService.list(req.user.id_user, req.validatedQuery || {});
+  const data = await produkService.list(
+    req.user.tenant_id || req.user.id_user,
+    req.validatedQuery || {}
+  );
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Daftar produk berhasil diambil',
@@ -13,7 +16,7 @@ const list = asyncHandler(async (req, res) => {
 
 const getById = asyncHandler(async (req, res) => {
   const { id } = req.validatedParams;
-  const data = await produkService.getById(req.user.id_user, id);
+  const data = await produkService.getById(req.user.tenant_id || req.user.id_user, id);
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Detail produk berhasil diambil',

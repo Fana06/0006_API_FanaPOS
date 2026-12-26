@@ -11,12 +11,12 @@ const kategoriController = require('./kategori.controller');
 
 const router = express.Router();
 
-router.use(authenticate, authorizeRoles('Pemilik UMKM'));
+router.use(authenticate);
 
-router.get('/', validate(listKategoriSchema), kategoriController.list);
-router.get('/:id', validate(idParamSchema), kategoriController.getById);
-router.post('/', validate(createKategoriSchema), kategoriController.create);
-router.put('/:id', validate(updateKategoriSchema), kategoriController.update);
-router.delete('/:id', validate(idParamSchema), kategoriController.remove);
+router.get('/', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(listKategoriSchema), kategoriController.list);
+router.get('/:id', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(idParamSchema), kategoriController.getById);
+router.post('/', authorizeRoles('Pemilik UMKM'), validate(createKategoriSchema), kategoriController.create);
+router.put('/:id', authorizeRoles('Pemilik UMKM'), validate(updateKategoriSchema), kategoriController.update);
+router.delete('/:id', authorizeRoles('Pemilik UMKM'), validate(idParamSchema), kategoriController.remove);
 
 module.exports = router;

@@ -3,7 +3,10 @@ const { sendSuccess } = require('../../utils/response');
 const transaksiService = require('./transaksi.service');
 
 const list = asyncHandler(async (req, res) => {
-  const data = await transaksiService.list(req.user.id_user, req.validatedQuery || {});
+  const data = await transaksiService.list(
+    req.user.tenant_id || req.user.id_user,
+    req.validatedQuery || {}
+  );
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Riwayat transaksi berhasil diambil',
@@ -13,7 +16,7 @@ const list = asyncHandler(async (req, res) => {
 
 const getById = asyncHandler(async (req, res) => {
   const { id } = req.validatedParams;
-  const data = await transaksiService.getById(req.user.id_user, id);
+  const data = await transaksiService.getById(req.user.tenant_id || req.user.id_user, id);
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Detail transaksi berhasil diambil',
@@ -22,7 +25,10 @@ const getById = asyncHandler(async (req, res) => {
 });
 
 const create = asyncHandler(async (req, res) => {
-  const data = await transaksiService.create(req.user.id_user, req.body);
+  const data = await transaksiService.create(
+    req.user.tenant_id || req.user.id_user,
+    req.body
+  );
   return sendSuccess(res, {
     statusCode: 201,
     message: 'Transaksi penjualan berhasil disimpan',

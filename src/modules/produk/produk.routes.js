@@ -12,13 +12,13 @@ const produkController = require('./produk.controller');
 
 const router = express.Router();
 
-router.use(authenticate, authorizeRoles('Pemilik UMKM'));
+router.use(authenticate);
 
-router.get('/', validate(listProdukSchema), produkController.list);
-router.get('/:id', validate(idParamSchema), produkController.getById);
-router.post('/', validate(createProdukSchema), produkController.create);
-router.put('/:id', validate(updateProdukSchema), produkController.update);
-router.patch('/:id/stok', validate(updateStokSchema), produkController.updateStok);
-router.delete('/:id', validate(idParamSchema), produkController.remove);
+router.get('/', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(listProdukSchema), produkController.list);
+router.get('/:id', authorizeRoles('Pemilik UMKM', 'Kasir'), validate(idParamSchema), produkController.getById);
+router.post('/', authorizeRoles('Pemilik UMKM'), validate(createProdukSchema), produkController.create);
+router.put('/:id', authorizeRoles('Pemilik UMKM'), validate(updateProdukSchema), produkController.update);
+router.patch('/:id/stok', authorizeRoles('Pemilik UMKM'), validate(updateStokSchema), produkController.updateStok);
+router.delete('/:id', authorizeRoles('Pemilik UMKM'), validate(idParamSchema), produkController.remove);
 
 module.exports = router;
