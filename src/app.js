@@ -2,13 +2,19 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const swaggerUi = require('swagger-ui-express');
 const env = require('./config/env');
 const { checkDatabaseConnection } = require('./config/db');
+const openApiSpec = require('./docs/openapi');
 const apiRoutes = require('./routes');
 
 const app = express();
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 app.use(
   cors({
     origin: env.corsOrigin === '*' ? '*' : env.corsOrigin.split(',').map((o) => o.trim()),
@@ -25,9 +31,16 @@ app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'FanaPOS REST API is running',
-    version: '0.1.0',
+    version: '1.0.0',
+    docs: '/api-docs',
   });
 });
+
+app.get('/api-docs.json', (req, res) => {
+  res.status(200).json(openApiSpec);
+});
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, { explorer: true }));
 
 app.get('/api/health', async (req, res) => {
   const dbStatus = await checkDatabaseConnection();
