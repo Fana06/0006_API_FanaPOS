@@ -20,11 +20,11 @@ async function seed() {
     const ownerId = ownerRes.rows[0].id_user;
 
     await client.query(
-      `INSERT INTO users (nama_lengkap, nama_usaha, email, password_hash, role)
-       VALUES ($1, $2, $3, $4, 'Kasir')
-       ON CONFLICT (email) DO UPDATE SET role = 'Kasir'
+      `INSERT INTO users (nama_lengkap, nama_usaha, email, password_hash, role, owner_id)
+       VALUES ($1, $2, $3, $4, 'Kasir', $5)
+       ON CONFLICT (email) DO UPDATE SET role = 'Kasir', owner_id = EXCLUDED.owner_id
        RETURNING id_user, email, role`,
-      ['Budi Kasir', 'Warung FanaPOS', 'kasir@fanapos.local', kasirPasswordHash]
+      ['Budi Kasir', 'Warung FanaPOS', 'kasir@fanapos.local', kasirPasswordHash, ownerId]
     );
 
     const categories = [
