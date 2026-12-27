@@ -7,8 +7,8 @@ const openApiSpec = {
       'Dokumentasi resmi RESTful API FanaPOS (Node.js, Express.js, PostgreSQL) dengan autentikasi JWT Access/Refresh Token, RBAC (Pemilik UMKM & Kasir), dan layered architecture.',
   },
   servers: [
+    { url: '/', description: 'Current Deployment (Local / Vercel)' },
     { url: 'http://localhost:3001', description: 'Local Development Server' },
-    { url: 'https://fana.tail1072f2.ts.net:8443', description: 'VPS Tailscale Serve' },
   ],
   components: {
     securitySchemes: {
