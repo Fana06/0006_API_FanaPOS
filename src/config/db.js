@@ -9,6 +9,7 @@ const poolConfig = env.databaseUrl
   ? {
       connectionString: env.databaseUrl,
       ssl: env.dbSsl ? { rejectUnauthorized: false } : false,
+      max: Number(process.env.DB_POOL_MAX) || 5,
     }
   : null;
 
