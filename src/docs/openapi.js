@@ -1,7 +1,7 @@
 const openApiSpec = {
   openapi: '3.0.3',
   info: {
-    title: 'FanaPOS REST API (PWS & PAM Final Project)',
+    title: 'FanaPOS REST API (Web Service Final Project)',
     version: '1.0.0',
     description:
       'Dokumentasi resmi RESTful API FanaPOS (Node.js, Express.js, PostgreSQL) dengan autentikasi JWT Access/Refresh Token, RBAC (Pemilik UMKM & Kasir), dan layered architecture.',
